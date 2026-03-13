@@ -1,15 +1,70 @@
 <!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
 <idea-plugin>
-    <id>org.jetbrains.plugins.template</id>
-    <name>IntelliJ Platform Plugin Template</name>
-    <vendor>JetBrains</vendor>
+    <id>com.wanderleyfa.contextoptimizer</id>
+    <name>AI Context Optimizer</name>
+    <vendor email="wanderley.fa@gmail.com" url="https://github.com/wanderleyfa">WanderleyFA</vendor>
+
+    <description><![CDATA[
+        Audit and optimize AI context files (copilot-instructions, CLAUDE.md,
+        GEMINI.md, .cursorrules, etc.) to reduce token consumption across
+        15+ AI coding assistants.
+    ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
 
-    <resource-bundle>messages.MyBundle</resource-bundle>
-
     <extensions defaultExtensionNs="com.intellij">
-        <toolWindow factoryClass="org.jetbrains.plugins.template.toolWindow.MyToolWindowFactory" id="MyToolWindow"/>
-        <postStartupActivity implementation="org.jetbrains.plugins.template.startup.MyProjectActivity" />
+        <!-- Tool Window -->
+        <toolWindow
+            id="AI Context Optimizer"
+            anchor="bottom"
+            factoryClass="com.wanderleyfa.contextoptimizer.ui.ToolWindowFactory"
+            icon="AllIcons.Actions.Lightning"
+        />
+        <!-- Persistent threshold configuration -->
+        <applicationService
+            serviceImplementation="com.wanderleyfa.contextoptimizer.settings.ContextOptimizerSettings"/>
+        <notificationGroup id="AI Context Optimizer" displayType="BALLOON" isLogByDefault="true"/>
     </extensions>
+
+    <actions>
+        <!-- Menu: Tools → AI Context Optimizer → Run Audit -->
+        <group id="ContextOptimizer.Menu" text="AI Context Optimizer" popup="true">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+            <action
+                id="ContextOptimizer.RunAudit"
+                class="com.wanderleyfa.contextoptimizer.actions.RunAuditAction"
+                text="Run Audit"
+                description="Scan and audit AI context files"
+                icon="AllIcons.Actions.Find"
+            />
+            <action
+                id="ContextOptimizer.RunOptimize"
+                class="com.wanderleyfa.contextoptimizer.actions.RunOptimizeAction"
+                text="Optimize (AI)"
+                description="Generate AI-powered optimization recommendations"
+                icon="AllIcons.Actions.Lightning"
+            />
+            <action
+                id="ContextOptimizer.RunCompare"
+                class="com.wanderleyfa.contextoptimizer.actions.RunCompareAction"
+                text="Compare Before/After"
+                description="Show projected before/after without applying changes"
+                icon="AllIcons.Actions.Diff"
+            />
+            <action
+                id="ContextOptimizer.RunInit"
+                class="com.wanderleyfa.contextoptimizer.actions.RunInitAction"
+                text="Init Context Files"
+                description="Scaffold optimized context files from project metadata"
+                icon="AllIcons.General.Add"
+            />
+            <action
+                id="ContextOptimizer.ShowHelp"
+                class="com.wanderleyfa.contextoptimizer.actions.ShowHelpAction"
+                text="Show Help"
+                description="Show available commands and usage"
+                icon="AllIcons.Actions.Help"
+            />
+        </group>
+    </actions>
 </idea-plugin>
