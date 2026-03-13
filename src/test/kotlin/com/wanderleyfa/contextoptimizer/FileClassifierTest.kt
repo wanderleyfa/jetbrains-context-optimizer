@@ -8,35 +8,48 @@ class FileClassifierTest : BasePlatformTestCase() {
 
     fun testCopilotInstructionsIsHigh() {
         val result = FileClassifier.classify(".github/copilot-instructions.md")
-        assertEquals(CostLevel.HIGH, result.cost)
-        assertEquals("Copilot", result.tool)
+        assertNotNull(result)
+        assertEquals(CostLevel.HIGH, result?.cost)
+        assertEquals("Copilot", result?.tool)
     }
 
     fun testClaudeMdIsHigh() {
         val result = FileClassifier.classify("CLAUDE.md")
-        assertEquals(CostLevel.HIGH, result.cost)
-        assertEquals("Claude Code", result.tool)
+        assertNotNull(result)
+        assertEquals(CostLevel.HIGH, result?.cost)
+        assertEquals("Claude Code", result?.tool)
     }
 
     fun testAgentMdIsFree() {
         val result = FileClassifier.classify(".github/agents/reviewer.agent.md")
-        assertEquals(CostLevel.FREE, result.cost)
+        assertNotNull(result)
+        assertEquals(CostLevel.FREE, result?.cost)
     }
 
     fun testScopedInstructionsIsLow() {
         val result = FileClassifier.classify(".github/instructions/api.instructions.md")
-        assertEquals(CostLevel.LOW, result.cost)
+        assertNotNull(result)
+        assertEquals(CostLevel.LOW, result?.cost)
     }
 
     fun testWindsurfrulesIsHigh() {
         val result = FileClassifier.classify(".windsurfrules")
-        assertEquals(CostLevel.HIGH, result.cost)
-        assertEquals("Windsurf", result.tool)
+        assertNotNull(result)
+        assertEquals(CostLevel.HIGH, result?.cost)
+        assertEquals("Windsurf", result?.tool)
     }
 
-    fun testUnknownFileIsLow() {
+    fun testUnknownFileIsNull() {
         val result = FileClassifier.classify("random/file.txt")
-        assertEquals(CostLevel.LOW, result.cost)
-        assertEquals("Unknown", result.tool)
+        assertNull(result)
+    }
+
+    fun testConfigJsonFalsePositive() {
+        // config.json should be null if not in a known AI directory
+        assertNull(FileClassifier.classify("config.json"))
+        assertNull(FileClassifier.classify("src/config.json"))
+        
+        // but not null if in .continue/
+        assertNotNull(FileClassifier.classify(".continue/config.json"))
     }
 }

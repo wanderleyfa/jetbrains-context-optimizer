@@ -2,12 +2,10 @@
 <idea-plugin>
     <id>com.wanderleyfa.contextoptimizer</id>
     <name>AI Context Optimizer</name>
-    <vendor email="wanderley.fa@gmail.com" url="https://github.com/wanderleyfa">WanderleyFA</vendor>
+    <vendor email="wanderleyfa@gmail.com" url="https://github.com/wanderleyfa">Wanderley Ferreira de Albuquerque</vendor>
 
     <description><![CDATA[
-        Audit and optimize AI context files (copilot-instructions, CLAUDE.md,
-        GEMINI.md, .cursorrules, etc.) to reduce token consumption across
-        15+ AI coding assistants.
+        Audit and optimize AI context files (copilot-instructions, CLAUDE.md, GEMINI.md, .cursorrules, etc.) to reduce token consumption across 15+ AI coding assistants.
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>

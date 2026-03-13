@@ -6,15 +6,17 @@ import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.vfs.VfsUtil
+import com.intellij.openapi.vfs.VirtualFile
 import java.io.IOException
 
 class RunInitAction : AnAction() {
 
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
-        val baseDir = project.baseDir ?: return
-        val githubDir = baseDir.findChild(".github") ?: WriteAction.compute<com.intellij.openapi.vfs.VirtualFile, IOException> {
+        val baseDir = project.guessProjectDir() ?: return
+        val githubDir = baseDir.findChild(".github") ?: WriteAction.compute<VirtualFile, IOException> {
             baseDir.createChildDirectory(this, ".github")
         }
         

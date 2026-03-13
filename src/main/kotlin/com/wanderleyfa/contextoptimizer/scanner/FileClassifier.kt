@@ -6,69 +6,93 @@ data class Classification(val cost: CostLevel, val tool: String, val loading: St
 
 object FileClassifier {
 
-    fun classify(relativePath: String): Classification {
+    /**
+     * Classifies a file by its relative path. Returns null if the file is not a context file.
+     */
+    fun classify(relativePath: String): Classification? {
         val p = relativePath.lowercase()
 
-        // HIGH — auto-loaded every interaction
-        if (p == ".github/copilot-instructions.md")
-            return Classification(CostLevel.HIGH, "Copilot", "Every interaction")
-        if (p == ".gemini/gemini.md")
-            return Classification(CostLevel.HIGH, "Gemini", "Every interaction")
-        if (p == "claude.md" || p == ".claude/claude.md")
-            return Classification(CostLevel.HIGH, "Claude Code", "Every session")
-        if (p == "memory.md")
-            return Classification(CostLevel.HIGH, "Claude Code", "Every session")
-        if (p == "agents.md")
-            return Classification(CostLevel.HIGH, "Claude Code", "Expanded inline if referenced")
-        if (p == ".cursorrules" || p.startsWith(".cursor/rules"))
-            return Classification(CostLevel.HIGH, "Cursor", "Every interaction")
-        if (p == ".windsurfrules")
-            return Classification(CostLevel.HIGH, "Windsurf", "Every interaction")
-        if (p == ".aider.conf.yml")
-            return Classification(CostLevel.HIGH, "Aider", "Every session")
-        if (p == ".continuerules" || p == ".continue/config.json" || p.startsWith(".continue/rules"))
-            return Classification(CostLevel.HIGH, "Continue", "Every interaction")
-        if (p == ".clinerules" || p == ".cline/settings.json" || p.startsWith(".cline/rules"))
-            return Classification(CostLevel.HIGH, "Cline", "Every interaction")
-        if (p.startsWith(".q/rules"))
-            return Classification(CostLevel.HIGH, "Amazon Q", "Every interaction")
-        if (p == ".tabnine.json")
-            return Classification(CostLevel.HIGH, "Tabnine", "Every interaction")
-        if (p == ".cody/cody.json" || p.startsWith(".cody/rules"))
-            return Classification(CostLevel.HIGH, "Cody", "Every interaction")
-        if (p == ".augment/config.json" || p.startsWith(".augment/rules"))
-            return Classification(CostLevel.HIGH, "Augment", "Every session")
-        if (p == ".sourcery.yaml")
-            return Classification(CostLevel.HIGH, "Sourcery", "Every interaction")
-        if (p.startsWith(".devin/"))
-            return Classification(CostLevel.HIGH, "Devin", "Every session")
+        // 1. Filter out false positives (logic moved from ContextFileScanner)
+        if (isFalsePositive(p)) return null
 
-        // MEDIUM
-        if (p == ".github/agents/copilot-instructions.md")
-            return Classification(CostLevel.MEDIUM, "Copilot", "Agent mode only")
-        if (p == ".claude/hooks.json")
-            return Classification(CostLevel.MEDIUM, "Claude Code", "Every matching event")
-        if (p == ".gemini/settings.json")
-            return Classification(CostLevel.MEDIUM, "Gemini", "Settings only")
-        if (p == ".claude/settings.json")
-            return Classification(CostLevel.MEDIUM, "Claude Code", "Settings only")
-        if (p == ".aiderignore")
-            return Classification(CostLevel.LOW, "Aider", "File filtering only")
+        // 2. High-cost files (auto-loaded every interaction/session)
+        return when {
+            p == ".github/copilot-instructions.md" ->
+                Classification(CostLevel.HIGH, "Copilot", "Every interaction")
+            p == ".gemini/gemini.md" || p == "gemini.md" ->
+                Classification(CostLevel.HIGH, "Gemini", "Every interaction")
+            p == "claude.md" || p == ".claude/claude.md" || p == "memory.md" ->
+                Classification(CostLevel.HIGH, "Claude Code", "Every session")
+            p == "agents.md" ->
+                Classification(CostLevel.HIGH, "Claude Code", "Expanded inline if referenced")
+            p == ".cursorrules" || p.startsWith(".cursor/rules") ->
+                Classification(CostLevel.HIGH, "Cursor", "Every interaction")
+            p == ".windsurfrules" ->
+                Classification(CostLevel.HIGH, "Windsurf", "Every interaction")
+            p == ".aider.conf.yml" ->
+                Classification(CostLevel.HIGH, "Aider", "Every session")
+            p == ".continuerules" || p == ".continue/config.json" || p.startsWith(".continue/rules") ->
+                Classification(CostLevel.HIGH, "Continue", "Every interaction")
+            p == ".clinerules" || p == ".cline/settings.json" || p.startsWith(".cline/rules") ->
+                Classification(CostLevel.HIGH, "Cline", "Every interaction")
+            p.startsWith(".q/rules") ->
+                Classification(CostLevel.HIGH, "Amazon Q", "Every interaction")
+            p == ".tabnine.json" ->
+                Classification(CostLevel.HIGH, "Tabnine", "Every interaction")
+            p == ".cody/cody.json" || p.startsWith(".cody/rules") ->
+                Classification(CostLevel.HIGH, "Cody", "Every interaction")
+            p == ".augment/config.json" || p.startsWith(".augment/rules") ->
+                Classification(CostLevel.HIGH, "Augment", "Every session")
+            p == ".sourcery.yaml" ->
+                Classification(CostLevel.HIGH, "Sourcery", "Every interaction")
+            p.startsWith(".devin/") ->
+                Classification(CostLevel.HIGH, "Devin", "Every session")
 
-        // LOW — scoped
-        if (p.endsWith(".instructions.md"))
-            return Classification(CostLevel.LOW, "Copilot", "Only matching files (applyTo)")
-        if (p.startsWith(".specify/"))
-            return Classification(CostLevel.LOW, "SpecKit", "Only via SpecKit agents")
+            // 3. Medium-cost
+            p == ".github/agents/copilot-instructions.md" ->
+                Classification(CostLevel.MEDIUM, "Copilot", "Agent mode only")
+            p == ".claude/hooks.json" ->
+                Classification(CostLevel.MEDIUM, "Claude Code", "Every matching event")
+            p == ".gemini/settings.json" || p == ".claude/settings.json" ->
+                Classification(CostLevel.MEDIUM, "Settings", "Settings only")
+            p == ".aiderignore" ->
+                Classification(CostLevel.LOW, "Aider", "File filtering only")
 
-        // FREE — lazy loaded
-        if (p.endsWith(".agent.md"))
-            return Classification(CostLevel.FREE, "Copilot", "Only when invoked")
-        if (p.endsWith(".prompt.md"))
-            return Classification(CostLevel.FREE, "Copilot", "Only when invoked")
-        if (p.endsWith("skill.md"))
-            return Classification(CostLevel.FREE, "Various", "Only when invoked")
+            // 4. Low-cost (scoped)
+            p.endsWith(".instructions.md") ->
+                Classification(CostLevel.LOW, "Copilot", "Only matching files (applyTo)")
+            p.startsWith(".specify/") ->
+                Classification(CostLevel.LOW, "SpecKit", "Only via SpecKit agents")
 
-        return Classification(CostLevel.LOW, "Unknown", "Unknown")
+            // 5. Free (lazy loaded)
+            p.endsWith(".agent.md") ->
+                Classification(CostLevel.FREE, "Copilot", "Only when invoked")
+            p.endsWith(".prompt.md") ->
+                Classification(CostLevel.FREE, "Copilot", "Only when invoked")
+            p.endsWith("skill.md") ->
+                Classification(CostLevel.FREE, "Various", "Only when invoked")
+
+            else -> null
+        }
+    }
+
+    private fun isFalsePositive(p: String): Boolean {
+        // config.json is only relevant inside .continue/ or .augment/ or .cody/
+        if (p.endsWith("config.json") &&
+            !p.startsWith(".continue/") &&
+            !p.startsWith(".augment/") &&
+            !p.startsWith(".cody/")) return true
+        // settings.json is only relevant inside .claude/, .gemini/, .cline/
+        if (p.endsWith("settings.json") &&
+            !p.startsWith(".claude/") &&
+            !p.startsWith(".gemini/") &&
+            !p.startsWith(".cline/")) return true
+        // guidelines.md only inside .devin/
+        if (p.endsWith("guidelines.md") && !p.startsWith(".devin/")) return true
+        // constitution.md only inside .specify/
+        if (p.endsWith("constitution.md") && !p.startsWith(".specify/")) return true
+        // hooks.json only inside .claude/
+        if (p.endsWith("hooks.json") && !p.startsWith(".claude/")) return true
+        return false
     }
 }
